@@ -55,3 +55,57 @@ export async function workspaceAiKey(): Promise<{ ok: boolean; key: string | nul
   const { data: ws } = await supabase.from("workspaces").select("ai_api_key").eq("id", member.workspace_id).single();
   return { ok: true, key: ws?.ai_api_key ?? null };
 }
+
+/*
+ * Flow media (audios, images, videos, PDFs) live in our own Supabase Storage.
+ * Zernio's uploads expire after 7 days unless a *post* uses them, so audios put
+ * in a message step stopped being sent a week later.
+ */
+const BUCKET = "flow-media";
+
+/** The signed-in user's workspace id. */
+export async function currentWorkspaceId(): Promise<string | null> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data: member } = await supabase
+    .from("workspace_members")
+    .select("workspace_id")
+    .eq("user_id", user.id)
+    .limit(1)
+    .single();
+  return member?.workspace_id ?? null;
+}
+
+async function storage() {
+  const { createServiceClient } = await import("@/lib/supabase/server");
+  const service = await createServiceClient();
+  const { error } = await service.storage.getBucket(BUCKET);
+  if (error) await service.storage.createBucket(BUCKET, { public: true });
+  return service.storage.from(BUCKET);
+}
+
+function objectPath(workspaceId: string, filename: string) {
+  const safe = filename.normalize("NFD").replace(/[^\w.-]+/g, "_").slice(-80) || "archivo";
+  return `${workspaceId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safe}`;
+}
+
+/** Direct-upload URL in permanent storage → { uploadUrl, publicUrl }. */
+export async function storagePresign(workspaceId: string, filename: string) {
+  const bucket = await storage();
+  const path = objectPath(workspaceId, filename);
+  const { data, error } = await bucket.createSignedUploadUrl(path);
+  if (error || !data) throw new Error(error?.message ?? "No se pudo preparar la subida");
+  return { uploadUrl: data.signedUrl, publicUrl: bucket.getPublicUrl(path).data.publicUrl };
+}
+
+/** Upload through our server (fallback) → publicUrl. */
+export async function storageUpload(workspaceId: string, filename: string, contentType: string, body: ArrayBuffer) {
+  const bucket = await storage();
+  const path = objectPath(workspaceId, filename);
+  const { error } = await bucket.upload(path, body, { contentType, upsert: false });
+  if (error) throw new Error(error.message);
+  return bucket.getPublicUrl(path).data.publicUrl;
+}
