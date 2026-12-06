@@ -304,6 +304,7 @@ export function ContactPanel({
                 ))}
               </div>
             )}
+            <a href="/dashboard/settings/fields" className="mt-2 inline-block text-xs text-blue-500 hover:underline">Gestionar campos personalizados</a>
           </section>
         </div>
       )}

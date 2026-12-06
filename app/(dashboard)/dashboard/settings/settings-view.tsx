@@ -411,6 +411,23 @@ export function SettingsView({
 
           <hr className="border-border" />
 
+          {/* Custom fields (ManyChat: Configuración → Campos) */}
+          <section>
+            <h2 className="text-sm font-semibold">Campos de usuario</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Ver, renombrar y eliminar los campos personalizados de tus contactos.
+            </p>
+            <Link
+              href="/dashboard/settings/fields"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground hover:bg-muted"
+            >
+              Gestionar campos
+              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+            </Link>
+          </section>
+
+          <hr className="border-border" />
+
           {/* Team */}
           <section>
             <div className="flex items-center gap-2">

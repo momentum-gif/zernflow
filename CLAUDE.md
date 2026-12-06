@@ -116,11 +116,11 @@ gh api repos/momentum-gif/zernflow/commits/$(git rev-parse HEAD)/status --jq '.s
 
 - Hecho (21/11): "Visto" en el Inbox (aviso message.read) y borrado de mensajes que el contacto anula (message.deleted, webhook resincronizado con Sync). Los mensajes que Enrique borra desde su app de Instagram no se pueden sincronizar: Instagram no avisa.
 
-- **Plegar la barra lateral izquierda** (Flows, Inbox, Contacts…) con un botón, como en ManyChat (allá es la flecha "→|" / "|←" de abajo a la izquierda).
+- Hecho (06/12): barra lateral plegable ("Contraer" abajo, recuerda el estado) y Configuración → Campos de usuario (/dashboard/settings/fields: renombrar, eliminar con aviso de uso; enlace "Gestionar campos personalizados" en el perfil del contacto). Medios de los flujos en Supabase Storage (bucket flow-media), porque Zernio borra los archivos a los 7 días.
+- Hecho: AI Step 2 con corte más bajo y pregunta por clientes; texto de no calificados ajustado; prueba A/B de aperturas.
 - Textos de los flujos: los escribe Enrique. Solo avisarle si algo parece un error (por ejemplo "Ok pero a ver" con mayúscula, "constando", "conseguir"); él decide.
 - Flujos manuales prearmados (Solución, Llamada, Calendario y 7 seguimientos): los arma Enrique en ZernFlow. Ayudar solo si lo pide.
 - Hecho (22/11): Solución – Capacidad armada, otros dolores, audios subidos, IAs Entrenadores republicada.
-- **Gestionar campos personalizados** como ManyChat (Configuración → Campos y "Gestionar campos personalizados" en el perfil): ver, renombrar y eliminar, con confirmación.
 - **Rastreo de contenido en FC- Plantilla** (lo arma Enrique): campos "Primer contenido" y "Último contenido", etiqueta "Reel: [tema]", y no mandar la apertura a quien ya tiene calificado/no calificado.
 - Una apertura por reel.
 - Que Enrique borre en su ManyChat los borradores de prueba "Referencia Claude (borrar)" y "Sin título".

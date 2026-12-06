@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   GitBranch,
   MessageSquare,
@@ -16,6 +16,8 @@ import {
   LogOut,
   Moon,
   Sun,
+  ArrowLeftToLine,
+  ArrowRightToLine,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
@@ -67,6 +69,17 @@ export function Sidebar({
     () => false
   );
 
+  // ManyChat: "|←" folds the menu to icons only, "→|" opens it again. Remembered per browser.
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    setCollapsed(localStorage.getItem("sidebar-collapsed") === "1");
+  }, []);
+  function toggleCollapsed() {
+    const next = !collapsed;
+    setCollapsed(next);
+    localStorage.setItem("sidebar-collapsed", next ? "1" : "0");
+  }
+
   function toggleTheme() {
     const next = !dark;
     document.documentElement.classList.toggle("dark", next);
@@ -79,47 +92,64 @@ export function Sidebar({
     router.refresh();
   }
 
+  const itemClass = (active: boolean) =>
+    cn(
+      "flex items-center gap-3 rounded-lg py-2 text-sm font-medium transition-colors",
+      collapsed ? "justify-center px-0" : "px-3",
+      active
+        ? "bg-sidebar-accent text-sidebar-accent-foreground"
+        : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+    );
+
   return (
-    <div className="flex h-full w-60 flex-col border-r border-border bg-sidebar">
-      <div className="border-b border-sidebar-border px-3 py-3">
-        <WorkspaceSwitcher current={workspace} workspaces={workspaces} />
+    <div
+      className={cn(
+        "flex h-full shrink-0 flex-col border-r border-border bg-sidebar transition-[width] duration-200",
+        collapsed ? "w-14" : "w-60"
+      )}
+    >
+      <div className={cn("border-b border-sidebar-border py-3", collapsed ? "px-2" : "px-3")}>
+        {collapsed ? (
+          <div
+            title={workspace.name}
+            className="mx-auto flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-accent text-xs font-semibold"
+          >
+            {(workspace.name || "?").slice(0, 1).toUpperCase()}
+          </div>
+        ) : (
+          <WorkspaceSwitcher current={workspace} workspaces={workspaces} />
+        )}
       </div>
 
-      <nav className="flex-1 space-y-1 p-3">
+      <nav className={cn("flex-1 space-y-1 overflow-y-auto", collapsed ? "p-2" : "p-3")}>
         {navigation.map((item) => {
           const isActive = pathname.startsWith(item.href);
           return (
-            <Link
-              key={item.name}
-              href={item.href}
-              className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                isActive
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                  : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-              )}
-            >
-              <item.icon className="h-4 w-4" />
-              {item.name}
+            <Link key={item.name} href={item.href} title={collapsed ? item.name : undefined} className={itemClass(isActive)}>
+              <item.icon className="h-4 w-4 shrink-0" />
+              {!collapsed && item.name}
             </Link>
           );
         })}
       </nav>
 
-      <div className="border-t border-sidebar-border p-3 space-y-1">
-        <button
-          onClick={toggleTheme}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors"
-        >
-          {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          {dark ? "Light mode" : "Dark mode"}
+      <div className={cn("space-y-1 border-t border-sidebar-border", collapsed ? "p-2" : "p-3")}>
+        <button onClick={toggleTheme} title={collapsed ? (dark ? "Light mode" : "Dark mode") : undefined} className={cn("w-full", itemClass(false))}>
+          {dark ? <Sun className="h-4 w-4 shrink-0" /> : <Moon className="h-4 w-4 shrink-0" />}
+          {!collapsed && (dark ? "Light mode" : "Dark mode")}
+        </button>
+        <button onClick={handleSignOut} title={collapsed ? "Sign out" : undefined} className={cn("w-full", itemClass(false))}>
+          <LogOut className="h-4 w-4 shrink-0" />
+          {!collapsed && "Sign out"}
         </button>
         <button
-          onClick={handleSignOut}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors"
+          onClick={toggleCollapsed}
+          title={collapsed ? "Expandir menú" : "Contraer menú"}
+          aria-label={collapsed ? "Expandir menú" : "Contraer menú"}
+          className={cn("w-full", itemClass(false))}
         >
-          <LogOut className="h-4 w-4" />
-          Sign out
+          {collapsed ? <ArrowRightToLine className="h-4 w-4 shrink-0" /> : <ArrowLeftToLine className="h-4 w-4 shrink-0" />}
+          {!collapsed && "Contraer"}
         </button>
       </div>
     </div>
