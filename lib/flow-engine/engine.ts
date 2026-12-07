@@ -1675,7 +1675,7 @@ async function executeActionList(
           break;
         case "notifyAssignees": {
           const { sendNotification } = await import("@/lib/notify");
-          const text = interpolateVariables(a.value?.trim() || "{{nombre}} necesita tu atención", context.variables).trim();
+          const text = interpolateVariables(a.value?.trim() || "{{nombre}} necesita tu atención", context.variables || {}).trim();
           await sendNotification(context.workspaceId, text || "Un contacto necesita tu atención", {
             conversationId: context.conversationId,
           });
