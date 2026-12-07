@@ -62,6 +62,7 @@ export const ACTION_CATALOG: Array<{ id: string; label: string; description: str
     items: [
       { type: "openConversation", title: "Marcar conversación como abierta", description: "Para una interacción en curso" },
       { type: "closeConversation", title: "Marcar conversación como cerrada", description: "Para una interacción concluida" },
+      { type: "notifyAssignees", title: "Notificar a los asignados", description: "Notifica a los miembros de tu equipo los mensajes entrantes o los eventos" },
     ],
   },
 ];
@@ -205,6 +206,20 @@ export function ActionsListPanel({ data, onChange }: Props) {
                 placeholder="Guardar respuesta en variable (opcional)"
                 className={inputClass}
               />
+            </div>
+          )}
+          {a.type === "notifyAssignees" && (
+            <div className="space-y-1.5">
+              <textarea
+                value={a.value ?? ""}
+                onChange={(e) => update(i, { value: e.target.value })}
+                placeholder="Ej: {{nombre}} respondió la solución, escribile ya"
+                rows={3}
+                className={inputClass}
+              />
+              <p className="text-xs text-muted-foreground">
+                Te llega al celular con la app ntfy. Configuralo en Settings → Notificaciones.
+              </p>
             </div>
           )}
           {a.type === "deleteContact" && (

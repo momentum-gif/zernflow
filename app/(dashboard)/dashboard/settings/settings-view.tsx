@@ -27,6 +27,7 @@ interface WorkspaceSettings {
   hasApiKey: boolean;
   hasAiKey: boolean;
   globalKeywords: string[];
+  notifyTopic: string;
 }
 
 interface TestResult {
@@ -52,6 +53,8 @@ export function SettingsView({
   const [error, setError] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<TestResult | null>(null);
+  const [notifyState, setNotifyState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [copied, setCopied] = useState(false);
 
   function addKeyword() {
     const trimmed = newKeyword.trim().toLowerCase();
@@ -407,6 +410,48 @@ export function SettingsView({
                 No global keywords configured
               </p>
             )}
+          </section>
+
+          <hr className="border-border" />
+
+          {/* Notifications ("Notificar a los asignados") */}
+          <section>
+            <h2 className="text-sm font-semibold">Notificaciones al celular</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              La acción &quot;Notificar a los asignados&quot; te avisa al instante en el celular. Instalá la app gratuita{" "}
+              <strong>ntfy</strong> (Android o iPhone), tocá <strong>+</strong> y suscribite a este tema:
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <code className="rounded-md border border-border bg-muted px-3 py-2 text-sm">{workspace.notifyTopic}</code>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(workspace.notifyTopic);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1500);
+                }}
+                className="rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted"
+              >
+                {copied ? "Copiado" : "Copiar"}
+              </button>
+              <button
+                type="button"
+                disabled={notifyState === "sending"}
+                onClick={async () => {
+                  setNotifyState("sending");
+                  const r = await fetch("/api/v1/notify/test", { method: "POST" }).catch(() => null);
+                  setNotifyState(r?.ok ? "sent" : "error");
+                }}
+                className="rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted disabled:opacity-50"
+              >
+                {notifyState === "sending" ? "Enviando…" : "Enviar notificación de prueba"}
+              </button>
+            </div>
+            {notifyState === "sent" && <p className="mt-2 text-xs text-emerald-600">Enviada. Si estás suscrito, ya te llegó al celular.</p>}
+            {notifyState === "error" && <p className="mt-2 text-xs text-red-500">No se pudo enviar. Probá de nuevo en un momento.</p>}
+            <p className="mt-2 text-xs text-muted-foreground">
+              No compartas este tema: quien lo tenga puede ver tus notificaciones.
+            </p>
           </section>
 
           <hr className="border-border" />

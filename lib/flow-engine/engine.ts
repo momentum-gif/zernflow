@@ -1564,6 +1564,7 @@ export interface ActionListItem {
     | "pauseAutomations"
     | "openConversation"
     | "closeConversation"
+    | "notifyAssignees"
     | "goToFlow";
   tagName?: string;
   fieldSlug?: string;
@@ -1672,6 +1673,14 @@ async function executeActionList(
             .update({ status: a.type === "openConversation" ? "open" : "closed" })
             .eq("id", context.conversationId);
           break;
+        case "notifyAssignees": {
+          const { sendNotification } = await import("@/lib/notify");
+          const text = interpolateVariables(a.value?.trim() || "{{nombre}} necesita tu atención", context.variables).trim();
+          await sendNotification(context.workspaceId, text || "Un contacto necesita tu atención", {
+            conversationId: context.conversationId,
+          });
+          break;
+        }
         case "goToFlow":
           if (a.flowId) {
             await executeGoToFlow(supabase, { flowId: a.flowId, returnAfter: false }, context, sessionId);
