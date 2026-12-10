@@ -144,7 +144,7 @@ export async function POST(request: NextRequest) {
         .from("comment_logs")
         .delete()
         .eq("platform_comment_id", String(log.requestPayload.comment.id))
-        .is("trigger_id", null);
+        .is("matched_trigger_id", null);
     }
     const res = await fetch(`${base}/api/webhooks/late`, {
       method: "POST",
