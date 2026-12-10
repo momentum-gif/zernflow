@@ -132,7 +132,7 @@ export async function POST(request: NextRequest) {
     // A comment that was delivered before already "used" its event id; give the
     // retro run its own id so it is not dropped as a duplicate.
     const isForced = forced.has(String(item.eventId));
-    const eventId = isForced ? `${item.eventId}:retro` : String(item.eventId);
+    const eventId = isForced ? `${item.eventId}:retro:${Date.now()}` : String(item.eventId);
     const payload = isForced ? { ...log.requestPayload, id: eventId } : log.requestPayload;
     const body = JSON.stringify(payload);
     if (isForced && log.requestPayload?.comment?.id) {
