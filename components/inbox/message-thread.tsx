@@ -238,6 +238,7 @@ export function MessageThread({
   userId,
   contactPanelOpen,
   onToggleContact,
+  onBack,
 }: {
   conversation: InboxConversation | null;
   messages: Message[];
@@ -245,6 +246,8 @@ export function MessageThread({
   userId: string;
   contactPanelOpen: boolean;
   onToggleContact: () => void;
+  /** Phones: back to the chat list. */
+  onBack?: () => void;
 }) {
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>(initialMessages);
@@ -589,8 +592,18 @@ export function MessageThread({
       )}
 
       {/* Header */}
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-4">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-2 md:px-4">
+        <div className="flex min-w-0 items-center gap-2 md:gap-3">
+          {onBack && (
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label="Volver a los chats"
+              className="rounded-md p-1.5 text-muted-foreground hover:bg-accent md:hidden"
+            >
+              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
+            </button>
+          )}
           <Avatar url={conv.contacts?.avatar_url} name={conv.contacts?.display_name} size={8} />
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">{conv.contacts?.display_name ?? "Desconocido"}</p>

@@ -92,6 +92,9 @@ export function InboxView({
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<InboxConversation | null>(null);
+  // Phone: one pane at a time (list → chat), like a messaging app.
+  const [mobileThread, setMobileThread] = useState(false);
+  const [mobileFolders, setMobileFolders] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [showContactPanel, setShowContactPanel] = useState(false);
@@ -181,12 +184,16 @@ export function InboxView({
     const match = conversations.find((c) => c.id === id);
     if (match) {
       setSelected(match);
+      setMobileThread(true);
       setStatus("all");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleSelect = useCallback((c: InboxConversation) => setSelected(c), []);
+  const handleSelect = useCallback((c: InboxConversation) => {
+    setSelected(c);
+    setMobileThread(true);
+  }, []);
 
   // Keep the selected conversation fresh when the list changes (status, pause…).
   useEffect(() => {
@@ -224,8 +231,13 @@ export function InboxView({
   return (
     <div className="flex h-full flex-col">
       {/* Top bar */}
-      <div className="flex h-14 shrink-0 items-center gap-4 border-b border-border px-5">
-        <h1 className="w-52 shrink-0 whitespace-nowrap text-lg font-semibold">Bandeja de entrada</h1>
+      <div
+        className={cn(
+          "flex h-14 shrink-0 items-center gap-3 border-b border-border px-3 md:gap-4 md:px-5",
+          mobileThread && "hidden md:flex"
+        )}
+      >
+        <h1 className="hidden w-52 shrink-0 whitespace-nowrap text-lg font-semibold md:block">Bandeja de entrada</h1>
         <div className="relative mx-auto w-full max-w-md">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -236,12 +248,20 @@ export function InboxView({
             className="w-full rounded-md border border-input bg-background py-1.5 pl-9 pr-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           />
         </div>
-        <div className="w-52 shrink-0" />
+        <div className="hidden w-52 shrink-0 md:block" />
       </div>
 
       <div className="flex min-h-0 flex-1">
         {/* Left sidebar: folders + tags */}
-        <div className="w-52 shrink-0 space-y-1 border-r border-border p-3 text-sm">
+        <div
+          onClickCapture={(e) => {
+            if ((e.target as HTMLElement).closest("button")) setTimeout(() => setMobileFolders(false), 0);
+          }}
+          className={cn(
+            "w-52 shrink-0 space-y-1 overflow-y-auto border-r border-border p-3 text-sm",
+            mobileFolders ? "fixed inset-0 z-40 w-full bg-background pt-4 md:static md:w-52" : "hidden md:block"
+          )}
+        >
           <button
             onClick={() => setTagFolder(null)}
             className={cn(
@@ -322,7 +342,18 @@ export function InboxView({
         {/* Conversations column */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Toolbar */}
-          <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+          <div
+            className={cn(
+              "flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2.5 md:px-4",
+              mobileThread && "hidden md:flex"
+            )}
+          >
+            <button
+              onClick={() => setMobileFolders(true)}
+              className="h-8 rounded-md border border-border px-2.5 text-xs font-medium hover:bg-accent md:hidden"
+            >
+              Carpetas y etiquetas
+            </button>
             <Dropdown label={statusOpt.short} icon={<MessageSquare className="h-3.5 w-3.5" />}>
               {(close) =>
                 STATUS_OPTIONS.map((o) => (
@@ -482,7 +513,7 @@ export function InboxView({
           </div>
 
           <div className="flex min-h-0 flex-1">
-            <div className="w-72 shrink-0 border-r border-border">
+            <div className={cn("w-full shrink-0 border-r border-border md:w-72", mobileThread && "hidden md:block")}>
               <ConversationList
                 conversations={conversations}
                 workspaceId={workspaceId}
@@ -492,7 +523,7 @@ export function InboxView({
               />
             </div>
 
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <div className={cn("min-h-0 min-w-0 flex-1 flex-col", mobileThread ? "flex" : "hidden md:flex")}>
               {conversations.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center px-6 text-center">
                   <MessageSquare className="h-10 w-10 text-muted-foreground/40" />
@@ -520,6 +551,7 @@ export function InboxView({
                   userId={userId}
                   contactPanelOpen={showContactPanel}
                   onToggleContact={() => setShowContactPanel((s) => !s)}
+                  onBack={() => setMobileThread(false)}
                 />
               )}
             </div>

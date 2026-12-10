@@ -71,6 +71,7 @@ export function Sidebar({
 
   // ManyChat: "|←" folds the menu to icons only, "→|" opens it again. Remembered per browser.
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   useEffect(() => {
     setCollapsed(localStorage.getItem("sidebar-collapsed") === "1");
   }, []);
@@ -92,6 +93,7 @@ export function Sidebar({
     router.refresh();
   }
 
+  const panel = (collapsed: boolean, mobile: boolean) => {
   const itemClass = (active: boolean) =>
     cn(
       "flex items-center gap-3 rounded-lg py-2 text-sm font-medium transition-colors",
@@ -105,7 +107,7 @@ export function Sidebar({
     <div
       className={cn(
         "flex h-full shrink-0 flex-col border-r border-border bg-sidebar transition-[width] duration-200",
-        collapsed ? "w-14" : "w-60"
+        mobile ? "w-72" : collapsed ? "w-14" : "w-60"
       )}
     >
       <div className={cn("border-b border-sidebar-border py-3", collapsed ? "px-2" : "px-3")}>
@@ -125,7 +127,13 @@ export function Sidebar({
         {navigation.map((item) => {
           const isActive = pathname.startsWith(item.href);
           return (
-            <Link key={item.name} href={item.href} title={collapsed ? item.name : undefined} className={itemClass(isActive)}>
+            <Link
+              key={item.name}
+              href={item.href}
+              onClick={() => mobile && setMobileOpen(false)}
+              title={collapsed ? item.name : undefined}
+              className={itemClass(isActive)}
+            >
               <item.icon className="h-4 w-4 shrink-0" />
               {!collapsed && item.name}
             </Link>
@@ -142,6 +150,7 @@ export function Sidebar({
           <LogOut className="h-4 w-4 shrink-0" />
           {!collapsed && "Sign out"}
         </button>
+        {!mobile && (
         <button
           onClick={toggleCollapsed}
           title={collapsed ? "Expandir menú" : "Contraer menú"}
@@ -151,7 +160,37 @@ export function Sidebar({
           {collapsed ? <ArrowRightToLine className="h-4 w-4 shrink-0" /> : <ArrowLeftToLine className="h-4 w-4 shrink-0" />}
           {!collapsed && "Contraer"}
         </button>
+        )}
       </div>
     </div>
+  );
+  };
+
+  const current = navigation.find((n) => pathname.startsWith(n.href));
+
+  return (
+    <>
+      {/* Desktop */}
+      <div className="hidden h-full md:flex">{panel(collapsed, false)}</div>
+
+      {/* Phone: top bar + drawer */}
+      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border bg-sidebar px-2 md:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          aria-label="Abrir menú"
+          className="rounded-md p-2 text-sidebar-foreground/80 hover:bg-sidebar-accent"
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+        </button>
+        <span className="text-sm font-semibold">{current?.name ?? workspace.name}</span>
+      </div>
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex md:hidden">
+          {panel(false, true)}
+          <button type="button" aria-label="Cerrar menú" className="flex-1 bg-black/50" onClick={() => setMobileOpen(false)} />
+        </div>
+      )}
+    </>
   );
 }

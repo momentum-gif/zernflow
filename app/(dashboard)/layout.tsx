@@ -22,7 +22,7 @@ export default async function DashboardLayout({
     .filter((w) => w.id);
 
   return (
-    <div className="flex h-screen">
+    <div className="flex h-[100dvh] flex-col md:flex-row">
       <Sidebar workspace={workspace} user={user} workspaces={workspaces} />
       <main className="min-h-0 flex-1 overflow-hidden">{children}</main>
       <DialogHost />
