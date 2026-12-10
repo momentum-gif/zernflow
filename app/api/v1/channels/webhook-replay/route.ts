@@ -135,6 +135,17 @@ export async function POST(request: NextRequest) {
     const eventId = isForced ? `${item.eventId}:retro` : String(item.eventId);
     const payload = isForced ? { ...log.requestPayload, id: eventId } : log.requestPayload;
     const body = JSON.stringify(payload);
+    if (isForced && log.requestPayload?.comment?.id) {
+      // The first time, no automation matched and the comment was logged as
+      // handled; clear that "no match" record so it can run now.
+      const { createServiceClient } = await import("@/lib/supabase/server");
+      const service = await createServiceClient();
+      await service
+        .from("comment_logs")
+        .delete()
+        .eq("platform_comment_id", String(log.requestPayload.comment.id))
+        .is("trigger_id", null);
+    }
     const res = await fetch(`${base}/api/webhooks/late`, {
       method: "POST",
       headers: {
