@@ -22,6 +22,13 @@ type Log = {
 
 export async function POST(request: NextRequest) {
   const apply = request.nextUrl.searchParams.get("apply") === "1";
+  // Optional: specific people whose comments arrived before an automation was
+  // active (delivered fine, nothing matched). Only comments of the last 7 days,
+  // the window Meta allows for a private reply.
+  const users = (request.nextUrl.searchParams.get("users") ?? "")
+    .split(",")
+    .map((u) => u.trim().replace(/^@/, "").toLowerCase())
+    .filter(Boolean);
   const supabase = await createClient();
   const {
     data: { user },
@@ -48,7 +55,23 @@ export async function POST(request: NextRequest) {
   }
   const delivered = new Set(logs.filter((l) => l.status !== "failed").map((l) => l.eventId));
   const seen = new Set<string>();
+  const weekAgo = Date.now() - 7 * 864e5;
+  const forced = new Set<string>();
+  if (users.length) {
+    for (const l of logs) {
+      const p = l.requestPayload;
+      if (l.event !== "comment.received" || !l.eventId || !p || seen.has(l.eventId)) continue;
+      const who = String(p.comment?.author?.username ?? "").toLowerCase();
+      const at = new Date(p.comment?.createdAt ?? l.createdAt ?? 0).getTime();
+      if (users.includes(who) && at > weekAgo) {
+        seen.add(l.eventId);
+        forced.add(l.eventId);
+      }
+    }
+  }
   const failed = logs.filter((l) => {
+    if (l.eventId && forced.has(l.eventId)) return true;
+    if (users.length) return false;
     if (l.status !== "failed" || !l.eventId || !l.requestPayload || delivered.has(l.eventId) || seen.has(l.eventId)) return false;
     if (l.event !== "comment.received" && l.event !== "message.received") return false;
     seen.add(l.eventId);
@@ -74,7 +97,7 @@ export async function POST(request: NextRequest) {
     const at: string = (isComment ? p.comment?.createdAt : p.message?.sentAt) ?? p.timestamp ?? l.createdAt ?? "";
     let answered = false;
 
-    if (isComment && p.comment?.id) {
+    if (isComment && p.comment?.id && !forced.has(String(l.eventId))) {
       const { data: logged } = await supabase.from("comment_logs").select("id").eq("platform_comment_id", p.comment.id).maybeSingle();
       if (logged) answered = true;
     }
@@ -106,13 +129,18 @@ export async function POST(request: NextRequest) {
   for (const item of plan) {
     if (item.answered) continue;
     const log = failed.find((l) => l.eventId === item.eventId)!;
-    const body = JSON.stringify(log.requestPayload);
+    // A comment that was delivered before already "used" its event id; give the
+    // retro run its own id so it is not dropped as a duplicate.
+    const isForced = forced.has(String(item.eventId));
+    const eventId = isForced ? `${item.eventId}:retro` : String(item.eventId);
+    const payload = isForced ? { ...log.requestPayload, id: eventId } : log.requestPayload;
+    const body = JSON.stringify(payload);
     const res = await fetch(`${base}/api/webhooks/late`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "x-late-signature": createHmac("sha256", secret).update(body).digest("hex"),
-        "x-late-event-id": String(item.eventId),
+        "x-late-event-id": eventId,
       },
       body,
     });
