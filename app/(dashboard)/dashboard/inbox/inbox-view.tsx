@@ -242,7 +242,7 @@ export function InboxView({
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
-            placeholder="Buscar conversaciones"
+            placeholder="Buscar a través de conversaciones de Inbox"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full rounded-md border border-input bg-background py-1.5 pl-9 pr-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
