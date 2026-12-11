@@ -56,7 +56,7 @@ function Dropdown({
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-9 z-50 min-w-56 rounded-lg border border-border bg-card p-1 shadow-lg">
+          <div className="absolute left-0 top-9 z-50 min-w-56 rounded-lg border border-border bg-card p-1 shadow-lg max-md:fixed max-md:inset-x-2 max-md:top-auto max-md:bottom-2 max-md:max-h-[70vh] max-md:overflow-y-auto max-md:rounded-xl max-md:p-2">
             {children(() => setOpen(false))}
           </div>
         </>
@@ -242,7 +242,7 @@ export function InboxView({
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
             type="search"
-            placeholder="Buscar a través de conversaciones de Inbox"
+            placeholder="Buscar conversaciones"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full rounded-md border border-input bg-background py-1.5 pl-9 pr-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
@@ -441,7 +441,7 @@ export function InboxView({
             </Dropdown>
             <Dropdown label={conditions.length ? `Filtro (${conditions.length})` : "Filtro"} icon={<Plus className="h-3.5 w-3.5" />} active={conditions.length > 0}>
               {(close) => (
-                <div className="w-72 space-y-2 p-2">
+                <div className="w-72 space-y-2 p-2 max-md:w-auto">
                   {conditions.map((c, i) => (
                     <div key={i} className="flex items-center justify-between rounded-md bg-muted px-2 py-1.5 text-xs">
                       <span>

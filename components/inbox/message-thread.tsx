@@ -114,7 +114,7 @@ function AttachmentView({ a }: { a: Attachment }) {
   if (a.type === "image" || a.type === "story_mention" || /\.(png|jpe?g|gif|webp)(\?|$)/i.test(a.url))
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={a.url} alt="" className="max-h-60 rounded-lg" />;
-  if (a.type === "audio" || /\.(m4a|mp3|wav|aac|ogg)(\?|$)/i.test(a.url)) return <audio controls src={a.url} className="max-w-[240px]" />;
+  if (a.type === "audio" || /\.(m4a|mp3|wav|aac|ogg)(\?|$)/i.test(a.url)) return <audio controls src={a.url} className="max-w-[220px] md:max-w-[240px]" />;
   if (a.type === "video" || /\.(mp4|mov|webm)(\?|$)/i.test(a.url)) return <video controls src={a.url} className="max-h-60 rounded-lg" />;
   return (
     <a href={a.url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs text-blue-600 underline">
@@ -139,7 +139,7 @@ function MessageBubble({
   return (
     <div className={cn("flex items-end gap-2", isInbound ? "justify-start" : "justify-end")}>
       {isInbound && <Avatar url={contact?.avatar_url} name={contact?.display_name} />}
-      <div className="max-w-[70%]">
+      <div className="max-w-[85%] md:max-w-[70%]">
         <div
           title={formatTime(message.created_at)}
           className={cn(
@@ -226,7 +226,16 @@ function Popover({ onClose, className, children }: { onClose: () => void; classN
   return (
     <>
       <div className="fixed inset-0 z-40" onClick={onClose} />
-      <div className={cn("absolute z-50 rounded-lg border border-border bg-card p-1 text-sm shadow-lg", className)}>{children}</div>
+      <div
+        className={cn(
+          "absolute z-50 rounded-lg border border-border bg-card p-1 text-sm shadow-lg",
+          className,
+          // Phones: a sheet at the bottom of the screen, never cut off at the edges.
+          "max-md:fixed max-md:inset-x-2 max-md:top-auto max-md:bottom-2 max-md:left-2 max-md:right-2 max-md:w-auto max-md:max-h-[70vh] max-md:overflow-y-auto max-md:rounded-xl max-md:p-2"
+        )}
+      >
+        {children}
+      </div>
     </>
   );
 }
@@ -592,7 +601,7 @@ export function MessageThread({
       )}
 
       {/* Header */}
-      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border px-2 md:px-4">
+      <div className="flex shrink-0 flex-col gap-1 border-b border-border px-2 py-2 md:h-14 md:flex-row md:items-center md:justify-between md:gap-2 md:px-4 md:py-0">
         <div className="flex min-w-0 items-center gap-2 md:gap-3">
           {onBack && (
             <button
@@ -644,7 +653,7 @@ export function MessageThread({
           </div>
         </div>
 
-        <div className="flex items-center gap-0.5">
+        <div className="flex flex-wrap items-center gap-0.5 pl-9 md:flex-nowrap md:pl-0">
           <div className="relative">
             <IconButton label="Gestionar etiquetas" onClick={() => setMenu(menu === "tags" ? null : "tags")} active={menu === "tags"}>
               <TagIcon className="h-4 w-4" />
@@ -769,7 +778,7 @@ export function MessageThread({
       </div>
 
       {/* Channel tab */}
-      <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-1.5">
+      <div className="flex shrink-0 items-center justify-between border-b border-border px-3 py-1 md:px-4 md:py-1.5">
         <span className="flex items-center gap-1.5 text-sm font-medium">
           <PlatformIcon platform={conv.platform} className="h-4 w-4" size={16} />
           {platformName}
@@ -783,7 +792,7 @@ export function MessageThread({
       </div>
 
       {/* Timeline */}
-      <div className="flex-1 overflow-y-auto p-4">
+      <div className="flex-1 overflow-y-auto p-3 md:p-4">
         <div className="mx-auto max-w-3xl space-y-3">
           {items.length === 0 && (
             <p className="py-16 text-center text-sm text-muted-foreground">
@@ -803,7 +812,7 @@ export function MessageThread({
                 {it.kind === "event" && <p className="text-center text-xs text-muted-foreground">{it.event.text}</p>}
                 {it.kind === "note" && (
                   <div className="flex justify-end">
-                    <div className="max-w-[70%] space-y-1.5 rounded-2xl bg-amber-100 px-4 py-2 text-sm text-amber-950 dark:bg-amber-900/40 dark:text-amber-100">
+                    <div className="max-w-[85%] space-y-1.5 rounded-2xl md:max-w-[70%] bg-amber-100 px-4 py-2 text-sm text-amber-950 dark:bg-amber-900/40 dark:text-amber-100">
                       <p className="text-[10px] font-semibold uppercase opacity-70">Nota</p>
                       {it.note.attachment_url && <AttachmentView a={{ url: it.note.attachment_url, type: it.note.attachment_type ?? undefined }} />}
                       {it.note.text && <p className="whitespace-pre-wrap">{it.note.text}</p>}
@@ -835,7 +844,7 @@ export function MessageThread({
             </button>
           ))}
         </div>
-        <div className="px-4 pt-2">
+        <div className="px-3 pt-2 md:px-4">
           <textarea
             ref={textareaRef}
             value={input}
@@ -853,11 +862,11 @@ export function MessageThread({
             }}
             placeholder={isNote ? "Deja una nota para tus compañeros o un recordatorio para ti" : "Responder aquí"}
             rows={2}
-            className="w-full resize-none bg-transparent text-sm placeholder:text-muted-foreground focus:outline-none"
+            className="w-full resize-none bg-transparent text-base placeholder:text-muted-foreground focus:outline-none md:text-sm"
             style={{ maxHeight: 150 }}
           />
         </div>
-        <div className="flex items-end justify-between gap-2 px-4 pb-3">
+        <div className="flex items-end justify-between gap-2 px-2 pb-3 md:px-4">
           <div className="flex items-end gap-0.5">
             <div className="relative">
               <IconButton label="Emoji" onClick={() => setMenu(menu === "emoji" ? null : "emoji")} active={menu === "emoji"}>
@@ -906,7 +915,7 @@ export function MessageThread({
                   <div className="relative p-1">
                     <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                     <input
-                      autoFocus
+                      autoFocus={typeof window !== "undefined" && window.innerWidth >= 768}
                       value={replyQuery}
                       onChange={(e) => setReplyQuery(e.target.value)}
                       placeholder="Buscar respuestas"
@@ -951,11 +960,20 @@ export function MessageThread({
             onClick={handleSend}
             disabled={!input.trim() || sending}
             className={cn(
-              "shrink-0 whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium text-white transition-colors disabled:opacity-50",
+              "shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium text-white transition-colors disabled:opacity-50 md:px-4",
               isNote ? "bg-amber-500 hover:bg-amber-600" : "bg-blue-600 hover:bg-blue-700"
             )}
           >
-            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : isNote ? "Añadir Nota" : `Enviar A ${platformName}`}
+            {sending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : isNote ? (
+              "Añadir Nota"
+            ) : (
+              <>
+                <span className="md:hidden">Enviar</span>
+                <span className="hidden md:inline">{`Enviar A ${platformName}`}</span>
+              </>
+            )}
           </button>
         </div>
       </div>

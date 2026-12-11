@@ -155,7 +155,7 @@ export function SendFlowBar({ conversationId, workspaceId }: { conversationId: s
       </div>
 
       {open && (
-        <div className="absolute bottom-full left-0 z-30 mb-2 w-80 overflow-hidden rounded-xl border border-border bg-card shadow-xl">
+        <div className="absolute bottom-full left-0 z-30 mb-2 w-80 overflow-hidden rounded-xl border border-border bg-card shadow-xl max-md:fixed max-md:inset-x-2 max-md:bottom-2 max-md:mb-0 max-md:w-auto">
           <div className="flex items-center justify-between border-b border-border px-3 py-2">
             <p className="text-sm font-semibold">Enviar automatización</p>
             <button type="button" onClick={() => setOpen(false)} className="text-muted-foreground hover:text-foreground">

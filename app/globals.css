@@ -94,3 +94,12 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Phones: 16px fields so iOS/Android don't zoom the page when typing. */
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
