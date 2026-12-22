@@ -44,6 +44,7 @@ const GROUPS: Array<{ label: string; fields: Array<{ id: string; label: string }
       { id: "first_name", label: "Nombre" },
       { id: "full_name", label: "Nombre completo" },
       { id: "username", label: "Nombre de usuario" },
+      { id: "follows_account", label: "Sigue tu cuenta" },
     ],
   },
   {
@@ -103,7 +104,9 @@ export function ConditionPanel({ data, onChange }: ConditionPanelProps) {
       :
       field === "tag" || field === "sequence"
         ? { field, operator: "has", value: "" }
-        : field === "current_time"
+        : field === "follows_account"
+          ? { field, operator: "equals", value: "true" }
+          : field === "current_time"
           ? { field, operator: "gte", value: "09:00", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }
           : { field, operator: "equals", value: "" };
     set([...conditions, base]);
@@ -174,7 +177,19 @@ export function ConditionPanel({ data, onChange }: ConditionPanelProps) {
               </div>
             )}
 
-            {!["tag", "sequence", "current_time"].includes(c.field) && (
+            {c.field === "follows_account" && (
+              <div className="space-y-2">
+                <select value={c.value === "false" ? "false" : "true"} onChange={(e) => update(i, { operator: "equals", value: e.target.value })} className={inputClass}>
+                  <option value="true">es verdadero</option>
+                  <option value="false">es falso</option>
+                </select>
+                <p className="text-xs text-muted-foreground">
+                  Instagram solo dice si te sigue cuando el contacto ya te escribió. Si no se puede saber, cuenta como que no te sigue.
+                </p>
+              </div>
+            )}
+
+            {!["tag", "sequence", "current_time", "follows_account"].includes(c.field) && (
               <div className="space-y-2">
                 {c.field === "custom_field" && !c.fieldSlug && (
                   <select value="" onChange={(e) => update(i, { fieldSlug: e.target.value })} className={inputClass}>

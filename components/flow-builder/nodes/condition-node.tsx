@@ -20,6 +20,7 @@ const FIELD: Record<string, string> = {
   username: "Usuario",
   custom_field: "Campo",
   variable: "Variable",
+  follows_account: "Sigue tu cuenta",
 };
 
 const OP: Record<string, string> = {
@@ -57,8 +58,9 @@ export function ConditionNode({ data, selected }: NodeProps) {
           conditions.slice(0, 3).map((c, i) => (
             <p key={i} className="truncate rounded-lg bg-sky-50 px-2.5 py-1.5 text-xs text-sky-900 dark:bg-sky-950/30 dark:text-sky-200">
               {i > 0 && <b className="mr-1 uppercase">{logic === "and" ? "y" : "o"}</b>}
-              {FIELD[c.field] ?? c.field}
-              {c.fieldSlug ? ` ${c.fieldSlug}` : ""} {OP[c.operator] ?? c.operator} {c.value}
+              {c.field === "follows_account"
+                ? `Sigue tu cuenta es ${c.value === "false" ? "falso" : "verdadero"}`
+                : `${FIELD[c.field] ?? c.field}${c.fieldSlug ? ` ${c.fieldSlug}` : ""} ${OP[c.operator] ?? c.operator} ${c.value}`}
             </p>
           ))
         )}

@@ -939,6 +939,12 @@ async function executeCondition(
       results.push(c.operator === "has_not" || c.operator === "not_equals" ? !inSeq : inSeq);
       continue;
     }
+    if (c.field === "follows_account") {
+      const follows = await followsAccount(supabase, context);
+      const wantTrue = (c.value ?? "true") !== "false";
+      results.push(wantTrue ? follows === true : follows !== true);
+      continue;
+    }
     if (c.field === "current_time") {
       const now = new Intl.DateTimeFormat("en-GB", {
         timeZone: c.timezone || "UTC",
@@ -974,6 +980,48 @@ async function executeCondition(
     data.logic === "and" ? results.every(Boolean) : results.some(Boolean);
 
   return passed ? "handle:true" : "handle:false";
+}
+
+/**
+ * ManyChat "Sigue tu cuenta" (Follows your account). Instagram only tells
+ * whether someone follows you after they have written to you; when it can't
+ * tell (null), ManyChat treats it as not following, so we do the same.
+ */
+async function followsAccount(
+  supabase: SupabaseClient<Database>,
+  context: FlowExecutionContext
+): Promise<boolean | null> {
+  const [{ data: workspace }, { data: link }, { data: channel }] = await Promise.all([
+    supabase.from("workspaces").select("late_api_key_encrypted").eq("id", context.workspaceId).single(),
+    supabase
+      .from("contact_channels")
+      .select("platform_sender_id")
+      .eq("contact_id", context.contactId)
+      .eq("channel_id", context.channelId)
+      .maybeSingle(),
+    supabase.from("channels").select("late_account_id").eq("id", context.channelId).single(),
+  ]);
+  const apiKey = workspace?.late_api_key_encrypted;
+  const accountId = context.lateAccountId || channel?.late_account_id;
+  const userId = link?.platform_sender_id || context.incomingMessage?.sender?.id;
+  if (!apiKey || !accountId || !userId) return null;
+  try {
+    const res = await fetch(
+      `https://zernio.com/api/v1/accounts/${encodeURIComponent(accountId)}/follow-status/${encodeURIComponent(userId)}`,
+      { headers: { Authorization: `Bearer ${apiKey}` }, cache: "no-store" }
+    );
+    if (!res.ok) {
+      console.error("follow-status failed", res.status, await res.text().catch(() => ""));
+      return null;
+    }
+    const body = (await res.json()) as { isFollower?: boolean | null; data?: { isFollower?: boolean | null }; unavailableReason?: string };
+    const v = body.isFollower ?? body.data?.isFollower ?? null;
+    if (v === null) console.warn("follow-status unknown:", body.unavailableReason ?? "unknown");
+    return v;
+  } catch (err) {
+    console.error("follow-status error", err);
+    return null;
+  }
 }
 
 function evaluateCondition(
