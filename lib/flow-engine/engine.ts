@@ -656,15 +656,74 @@ async function sendFirstMessageAsPrivateReply(
     context.variables || {}
   );
 
-  try {
-    await zernio.comments.sendPrivateReplyToComment({
-      path: {
-        postId: String(context.variables!.post_id),
-        commentId: String(context.variables!.comment_id),
-      },
-      body: { accountId: lateAccountId, message: text, ...(() => { const a = adaptMessage(first, context.platform ?? "instagram"); if (a.buttons?.length) return { buttons: a.buttons }; if (a.quickReplies?.length) return { quickReplies: a.quickReplies }; return {}; })() } as Parameters<typeof zernio.comments.sendPrivateReplyToComment>[0]["body"],
-    });
+  const adapted = adaptMessage(first, context.platform ?? "instagram");
+  // Zernio wants exactly { type, title, url } or { type, title, payload }.
+  const buttons = (adapted.buttons ?? [])
+    .filter((b) => b.title?.trim())
+    .slice(0, 3)
+    .map((b) =>
+      b.type === "url"
+        ? { type: "url" as const, title: b.title.slice(0, 20), url: b.url ?? "" }
+        : { type: "postback" as const, title: b.title.slice(0, 20), payload: b.payload ?? "" }
+    );
+  const quickReplies = buttons.length ? [] : adapted.quickReplies ?? [];
+  const path = {
+    postId: String(context.variables!.post_id),
+    commentId: String(context.variables!.comment_id),
+  };
+  type Body = Parameters<typeof zernio.comments.sendPrivateReplyToComment>[0]["body"];
+  const send = async (withExtras: boolean) => {
+    const body = {
+      accountId: lateAccountId,
+      message: text,
+      ...(withExtras && buttons.length ? { buttons } : {}),
+      ...(withExtras && quickReplies.length ? { quickReplies } : {}),
+    } as unknown as Body;
+    const res = (await zernio.comments.sendPrivateReplyToComment({ path, body })) as unknown as {
+      error?: unknown;
+      response?: { status?: number };
+    };
+    // The SDK may return { error } instead of throwing.
+    if (res && typeof res === "object" && "error" in res && res.error) {
+      const err = new Error(JSON.stringify(res.error).slice(0, 800)) as Error & { status?: number; body?: unknown };
+      err.status = res.response?.status;
+      err.body = res.error;
+      throw err;
+    }
+  };
 
+  let failure: unknown = null;
+  let sentPlain = false;
+  try {
+    await send(true);
+  } catch (error) {
+    failure = error;
+    const detail = JSON.stringify((error as { body?: unknown }).body ?? String(error));
+    const consumed = /privateReplyConsumed"?\s*:\s*true/.test(detail);
+    // Buttons refused but the reply was not spent: send the text alone.
+    if ((buttons.length || quickReplies.length) && !consumed) {
+      try {
+        await send(false);
+        sentPlain = true;
+      } catch (retryError) {
+        failure = retryError;
+      }
+    }
+  }
+
+  if (failure) {
+    const detail = String((failure as Error)?.message ?? failure).slice(0, 800);
+    console.error("Private reply failed:", detail);
+    await supabase.from("analytics_events").insert({
+      workspace_id: context.workspaceId,
+      flow_id: context.flowId,
+      contact_id: context.contactId,
+      event_type: "private_reply_failed",
+      metadata: { nodeId: context.currentNodeId ?? null, error: detail, retriedPlain: sentPlain },
+    });
+  }
+
+  if (!failure || sentPlain) {
     await supabase.from("messages").insert({
       conversation_id: context.conversationId,
       direction: "outbound",
@@ -682,8 +741,7 @@ async function sendFirstMessageAsPrivateReply(
       event_type: "message_sent",
       metadata: { nodeId: context.currentNodeId ?? null },
     });
-  } catch (error) {
-    console.error("Failed to send comment-context message as private reply:", error);
+  } else {
     await supabase.from("messages").insert({
       conversation_id: context.conversationId,
       direction: "outbound",
